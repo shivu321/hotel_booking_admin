@@ -5,7 +5,8 @@
         <div class="col-md-12 pr-2">
           <h2 class="content-title">
             <a @click="$router.go(-1)" style="cursor: pointer"
-              ><i class="fa-angle-left fas mr-2"></i><span>Booking Details</span>
+              ><i class="fa-angle-left fas mr-2"></i
+              ><span>Booking Details</span>
             </a>
           </h2>
         </div>
@@ -161,6 +162,18 @@
                 ><span class="text-muted mx-3"> Online / UPI </span></span
               >
             </p>
+            <p v-if="booking?.action_by !== null">
+              <strong>Action By:</strong>
+              <span class="text-capitalize"
+                ><span class="text-muted mx-3"> {{ booking?.action_by?.name }}</span></span
+              >
+            </p>
+            <p v-if="booking?.narration !== null">
+              <strong>Reason:</strong>
+              <span class="text-capitalize"
+                ><span class="text-muted mx-3"> {{ booking?.narration }}</span></span
+              >
+            </p>
           </div>
         </div>
       </div>
@@ -207,32 +220,80 @@
         v-if="booking?.status === 'PENDING'"
         class="btn btn-success px-4 py-2 rounded-pill me-2"
         style="min-width: 150px"
-        @click="onConfirmation"
+        @click="onConfirmation('CONFIRMED')"
       >
         <i class="bi bi-arrow-left me-2"></i> Confirm
       </button>
-      <button 
-       v-if="booking?.status === 'PENDING'"
+      <button
+        v-if="booking?.status === 'PENDING'"
         class="btn btn-danger px-4 py-2 rounded-pill mx-2"
         style="min-width: 150px; height: 31px !important"
-        @click="OnRejectBooking"
+        @click="openRejectModal('CANCELLED')"
       >
         <i class="bi bi-arrow-left me-2"></i> Reject
       </button>
     </div>
-    <ConfirmationModal
-      @remove="onConfirmationBooking"
-      ref="confirmationStatus"
-    />
   </div>
+  <div class="modal fade wb-modal-wrapper" id="rejectBooking" tabindex="-1" role="dialog" aria-labelledby="rejectBooking"
+  aria-hidden="true" style="pointer-events: none">
+  <div class="modal-dialog modal-dialog-centered modal-md" role="document">
+    <div class="modal-content">
+      <a class="close mr-3 mt-3 text-right" @click="closeModal()" aria-label="Close">
+          <i class="fa fa-times-circle" aria-hidden="true"></i>
+      </a>
+      <div class="modal-header justify-content-center">
+        <h5 class="modal-title font-22">
+          <span>Reject Booking</span>
+        </h5>
+      </div>
+
+      <Form @submit="onRejectBooking" ref="frmRejectBooking" class="columns column is-multiline is-12">
+        <div class="modal-body form-style pb-0 px-lg-5">
+          <div class="form-group">
+            <label for="rejection_reason">Rejection Reason <span class="text-danger">*</span></label>
+            <Field
+              as="textarea"
+              id="rejection_reason"
+              name="rejection_reason"
+              v-model="narration"
+              class="form-control"
+              rows="4"
+              rules="required"
+              placeholder="Please provide reason for rejection"
+            />
+            <ErrorMessage name="rejection_reason" class="validation-msg" />
+          </div>
+        </div>
+
+        <div class="modal-footer border-0 justify-content-center mb-3">
+          <button id="cancel-btn" @click="closeModal()" type="button"
+            class="btn btn-brand-01 wb-cancel-btn wb_disable_btn mr-lg-3 mr-2">
+            Cancel
+          </button>
+          <button type="submit" class="btn btn-brand-01 wb-save-btn" id="confirm-reject">
+            Confirm Reject
+          </button>
+        </div>
+      </Form>
+    </div>
+  </div>
+</div>
+  <ConfirmationModal
+    @remove="onConfirmationBooking"
+    ref="confirmationStatus"
+  />
 </template>
 
 <script>
 import ConfirmationModal from "@/components/ConfirmationModal.vue";
+import { Form, Field, ErrorMessage } from "vee-validate";
 export default {
   name: "BookingDetails",
   components: {
     ConfirmationModal,
+       Form,
+    Field,
+    ErrorMessage,
   },
   data() {
     return {
@@ -246,12 +307,28 @@ export default {
     this.getHotelDetails();
   },
   methods: {
-    onConfirmation() {
-      this.status = "CONFIRMED";
-      this.$refs.confirmationStatus.showModal(
-        "Confirmation",
-        "Are you sure you want to confirm?"
-      );
+    onClearForm(formRefName) {
+      this.$refs[formRefName].resetForm();
+    },
+    openRejectModal(status) {
+      this.status = status;
+      window.$('#rejectBooking').modal('show')
+    },
+    closeModal() {
+      this.status = "";
+      this.narration = "";
+      window.$('#rejectBooking').modal('hide');
+      this.onClearForm("frmRejectBooking");
+    },
+    onConfirmation(status) {
+      this.status = status;
+      if (status === "CONFIRMED") {
+        this.$refs.confirmationStatus.showModal(
+          "Confirmation",
+          "Are you sure you want to confirm?"
+        );
+      }
+     
     },
     getHotelDetails() {
       this.$api
@@ -279,8 +356,33 @@ export default {
         .then((res) => {
           if (res) {
             this.$refs.confirmationStatus.closeModal();
+            this.$router.go(-1);
             this.status = "";
-            this.onConfirmationBooking();
+            this.$toast.success(res.message, {
+              position: "top-right",
+            });
+          }
+        })
+        .catch((e) => {
+          this.$refs.confirmationStatus.removeLoader();
+          this.$toast.error(e.message, {
+            position: "top-right",
+          });
+        });
+    },
+    onRejectBooking() {
+      var method = "POST";
+      this.$api
+        .webRequest({
+          _method: method,
+          _action: "update/" + this.id + "/status",
+          _body: { status: this.status,narration:this.narration },
+        })
+        .then((res) => {
+          if (res) {
+            this.status = "";
+            this.narration = "";
+            this.closeModal();
             this.$toast.success(res.message, {
               position: "top-right",
             });

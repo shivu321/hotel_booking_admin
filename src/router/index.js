@@ -1,5 +1,6 @@
 import { createWebHistory, createRouter } from "vue-router";
 import Login from "@/Views/Onboarding/login.vue";
+import Dashboard from "@/Views/Onboarding/dashboard.vue";
 import Profile from "@/Views/Profile/index.vue";
 import ForgetPassword from "@/Views/Onboarding/forgetPassword.vue";
 import ResetPassword from "@/Views/Onboarding/resetPassword.vue";
@@ -60,6 +61,11 @@ const routes = [
           path: "/profile",
           name: "ProfileSection",
           component: Profile,
+      },
+      {
+          path: "/dashboard",
+          name: "Dashboard",
+          component: Dashboard,
       },
       {
         path: "/view-role/:id",

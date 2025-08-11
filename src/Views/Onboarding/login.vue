@@ -104,7 +104,7 @@ export default {
             this.$toast.success(res.message, { position: "top-right" });
             this.onGetMe();
             this.onClearForm("loginForm");
-           this.$router.push("/")
+           this.$router.push("/dashboard")
           }
         })
         .catch((e) => {
