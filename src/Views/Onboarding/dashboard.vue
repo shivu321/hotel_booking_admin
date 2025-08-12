@@ -68,12 +68,7 @@ export default {
     this.getDashboard();
   },
   methods: {
-    openFilterOption() {
-      alert("Filter clicked");
-    },
-    resetFilter() {
-      alert("Reset clicked");
-    },
+    
     getDashboard() {
       this.$api
         .webRequest({
